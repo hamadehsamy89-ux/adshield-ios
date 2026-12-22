@@ -1,0 +1,10 @@
+[
+ {
+  "trigger": {
+   "url-filter": "^https?://adshield\\.invalid/never-matches"
+  },
+  "action": {
+   "type": "block"
+  }
+ }
+]

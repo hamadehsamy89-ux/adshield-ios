@@ -1,0 +1,38 @@
+[
+ {
+  "trigger": {
+   "url-filter": "^[^:]+://+([^:/]+\\.)?youtube\\.com/api/stats/ads"
+  },
+  "action": {
+   "type": "block"
+  }
+ },
+ {
+  "trigger": {
+   "url-filter": "^[^:]+://+([^:/]+\\.)?youtube\\.com/pagead/"
+  },
+  "action": {
+   "type": "block"
+  }
+ },
+ {
+  "trigger": {
+   "url-filter": "^[^:]+://+([^:/]+\\.)?youtube\\.com/ptracking"
+  },
+  "action": {
+   "type": "block"
+  }
+ },
+ {
+  "trigger": {
+   "url-filter": ".*",
+   "if-domain": [
+    "*youtube.com"
+   ]
+  },
+  "action": {
+   "type": "css-display-none",
+   "selector": "ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, ytd-display-ad-renderer, ytd-promoted-sparkles-web-renderer, ytd-promoted-video-renderer, ytd-banner-promo-renderer, ytd-statement-banner-renderer, ytd-companion-slot-renderer, ytd-player-legacy-desktop-watch-ads-renderer, #masthead-ad, #player-ads, .video-ads, .ytp-ad-overlay-container, .ytp-ad-image-overlay, ytm-promoted-sparkles-web-renderer, ytm-companion-ad-renderer, ytm-promoted-video-renderer, ad-slot-renderer"
+  }
+ }
+]

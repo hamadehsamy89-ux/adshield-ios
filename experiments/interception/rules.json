@@ -1,0 +1,4 @@
+{
+  "_comment": "Field numbers to remove in 'block' mode. Left empty on purpose: the numbers are discovered with 'learn' mode, not guessed. Format: {\"endpoint\": \"player\", \"path\": [FIELD, SUBFIELD, ...]}. Use endpoint \"*\" for all endpoints.",
+  "rules": []
+}

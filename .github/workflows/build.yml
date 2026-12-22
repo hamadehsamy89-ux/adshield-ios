@@ -1,0 +1,98 @@
+# Builds AdShield on GitHub's Mac servers, so you don't need Xcode on your own Mac.
+#
+# Job 1 "compile" needs no secrets. It proves the code compiles for iOS and uploads the
+# result. Run it first: it is the iOS compile check that could not be done locally.
+#
+# Job 2 "signed-ipa" only runs when started by hand (Actions tab > Run workflow). It builds
+# an installable .ipa and needs a paid Apple Developer account plus the secrets listed below.
+# This job has NOT been run yet and will probably need adjusting.
+name: Build AdShield
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Build for the iOS Simulator (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project AdShield.xcodeproj \
+            -scheme AdShield \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tail -n 80
+
+  signed-ipa:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    env:
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Put your IDs into project.yml
+        run: |
+          sed -i '' "s|DEVELOPMENT_TEAM: \"\"|DEVELOPMENT_TEAM: \"${TEAM_ID}\"|" project.yml
+          sed -i '' "s|com.example.adshield|${{ secrets.APP_BUNDLE_ID }}|g" project.yml
+          xcodegen generate
+
+      # App Store Connect API key (Users and Access > Integrations > Keys), role "Admin" so
+      # Xcode can create certificates and profiles for you.
+      - name: Save the API key
+        run: |
+          mkdir -p ~/private_keys
+          echo "${{ secrets.ASC_KEY_P8_BASE64 }}" | base64 --decode > ~/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project AdShield.xcodeproj -scheme AdShield \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/AdShield.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8 \
+            -authenticationKeyID ${{ secrets.ASC_KEY_ID }} \
+            -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }} 2>&1 | tail -n 80
+
+      - name: Export the .ipa
+        run: |
+          sed "s|TEAM_ID_HERE|${TEAM_ID}|" ci/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive \
+            -archivePath build/AdShield.xcarchive \
+            -exportPath build/ipa \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8 \
+            -authenticationKeyID ${{ secrets.ASC_KEY_ID }} \
+            -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AdShield-ipa
+          path: build/ipa/*.ipa
+
+# Secrets to add under Settings > Secrets and variables > Actions:
+#   APPLE_TEAM_ID      your 10-character team ID
+#   APP_BUNDLE_ID      e.g. com.yourname.adshield (the App Group becomes group.<this>)
+#   ASC_KEY_ID         App Store Connect API key ID
+#   ASC_ISSUER_ID      App Store Connect issuer ID
+#   ASC_KEY_P8_BASE64  the downloaded AuthKey .p8 file, base64-encoded
+# The iPhone's UDID must be registered in your developer account for a "development" build.
