@@ -16,7 +16,13 @@ on:
 
 jobs:
   compile:
-    runs-on: macos-15-intel
+    # GitHub's Mac pool is often short of capacity, so try several images at once;
+    # the first one that gets a runner does the compile check.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
