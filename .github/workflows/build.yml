@@ -10,12 +10,13 @@ name: Build AdShield
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 jobs:
   compile:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
@@ -38,7 +39,7 @@ jobs:
 
   signed-ipa:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     env:
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
